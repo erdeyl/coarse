@@ -54,8 +54,17 @@ jobs:
           from urllib.request import Request, urlopen
           from urllib.error import HTTPError, URLError
 
-          URL = os.environ["SUPABASE_URL"].rstrip("/")
-          KEY = os.environ["SUPABASE_SERVICE_KEY"]
+          raw_url = os.environ.get("SUPABASE_URL", "").strip()
+          raw_key = os.environ.get("SUPABASE_SERVICE_KEY", "").strip()
+          if not raw_url or not raw_key:
+              print(
+                  "Skipping sweep: SUPABASE_URL or SUPABASE_SERVICE_KEY is not "
+                  "configured for this fork."
+              )
+              sys.exit(0)
+
+          URL = raw_url.rstrip("/")
+          KEY = raw_key
 
           def api(method, path, body=None):
               headers = {"apikey": KEY, "Authorization": f"Bearer {KEY}"}
