@@ -98,8 +98,22 @@ jobs:
             -d '{"accepting_reviews": false, "banner_message": "Monthly capacity reached. Please use the CLI: pip install coarse-ink", "updated_at": "'"$(date -u +%Y-%m-%dT%H:%M:%SZ)"'"}'
           echo "Submissions auto-paused."
 
+      - name: Check alert-email secrets
+        id: email
+        env:
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          if [ -n "$GMAIL_USER" ] && [ -n "$GMAIL_APP_PASSWORD" ] && [ -n "$ALERT_EMAIL" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping alert email: GMAIL_USER, GMAIL_APP_PASSWORD, or ALERT_EMAIL is not configured."
+          fi
+
       - name: Send alert email
-        if: steps.counts.outputs.alert != 'none' && secrets.GMAIL_USER != '' && secrets.GMAIL_APP_PASSWORD != '' && secrets.ALERT_EMAIL != ''
+        if: steps.counts.outputs.alert != 'none' && steps.email.outputs.ready == 'true'
         uses: dawidd6/action-send-mail@v3
         with:
           server_address: smtp.gmail.com
